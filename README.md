@@ -1,1 +1,8 @@
 # Pendientes
+
+Una lista local para iPhone (iOS 26 o posterior). Escribe un pendiente y toca su círculo para marcarlo o deshacer. Los ítems hechos permanecen visibles 60 minutos y después se ven en Archivo, donde pueden restaurarse. El widget de inicio muestra únicamente la lista y permite marcar sin abrir la app. iOS puede retrasar el refresco del widget al vencer la hora.
+
+El código está en Pendientes-iOS.zip. Descomprímelo y ejecuta `xcodegen generate` para abrir el proyecto en Xcode. GitHub Actions verifica el modelo y produce Pendientes.ipa sin firma.
+
+## Firma para iPhone
+El IPA no se instala directamente. Firma la app y su extensión PendientesWidget.appex con el mismo equipo, sus perfiles respectivos y el mismo App Group `group.com.eduardo.pendientes`, o usa un App Group propio y cámbialo tanto en project.yml como en Shared/Store.swift antes de compilar. Si el método de sideload no conserva la extensión y el App Group compartido, el widget no funcionará aunque la app pueda abrirse.
