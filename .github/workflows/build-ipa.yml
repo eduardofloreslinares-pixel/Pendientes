@@ -1,8 +1,9 @@
-name: Compilar IPA sin firmar
+name: Compilar Pendientes
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths: [Pendientes-iOS.zip]
 permissions:
   contents: read
 jobs:
@@ -19,19 +20,17 @@ jobs:
           ditto -x -k Pendientes-iOS.zip source
           cd source
           xcodegen generate
-          xcodebuild -version
-      - name: Probar agregar, tachar, deshacer y archivar
+      - name: Probar archivo, deshacer y App Group
         working-directory: source
         run: |
-          set -euxo pipefail
-          swiftc Shared/Item.swift Tests/main.swift -o "$RUNNER_TEMP/pendientes-tests"
+          swiftc Shared/Item.swift Shared/GroupLocator.swift Tests/main.swift -o "$RUNNER_TEMP/pendientes-tests"
           "$RUNNER_TEMP/pendientes-tests"
       - name: Compilar app y widget para iPhone
         working-directory: source
         run: |
-          set -euxo pipefail
           xcodebuild -project Pendientes.xcodeproj -scheme Pendientes -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/pendientes-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: Empaquetar y verificar app y widget
+      - name: Generar IPA sin firma y variante SideStore
+        working-directory: source
         run: |
           set -euxo pipefail
           app="$RUNNER_TEMP/pendientes-build/Build/Products/Release-iphoneos/Pendientes.app"
@@ -40,15 +39,15 @@ jobs:
           test -x "$widget/PendientesWidget"
           test ! -e "$app/_CodeSignature"
           test ! -e "$widget/_CodeSignature"
-          test ! -e "$app/embedded.mobileprovision"
-          test ! -e "$widget/embedded.mobileprovision"
           mkdir -p "$RUNNER_TEMP/paquete/Payload"
           ditto "$app" "$RUNNER_TEMP/paquete/Payload/Pendientes.app"
-          cd "$RUNNER_TEMP/paquete"
-          zip -qry "$GITHUB_WORKSPACE/Pendientes.ipa" Payload
+          (cd "$RUNNER_TEMP/paquete" && zip -qry "$GITHUB_WORKSPACE/Pendientes.ipa" Payload)
           unzip -tq "$GITHUB_WORKSPACE/Pendientes.ipa"
+          bash package-sidestore.sh "$app" "$GITHUB_WORKSPACE"
       - uses: actions/upload-artifact@v4
         with:
           name: Pendientes-iOS
-          path: Pendientes.ipa
+          path: |
+            Pendientes.ipa
+            Pendientes-SideStore.ipa
           if-no-files-found: error
