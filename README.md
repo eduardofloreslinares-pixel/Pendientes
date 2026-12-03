@@ -1,6 +1,6 @@
 # Pendientes
 
-Una lista local para iPhone (iOS 26 o posterior). Escribe un pendiente y toca su círculo para marcarlo o deshacer. Los ítems hechos permanecen visibles 60 minutos y después se ven en Archivo, donde pueden restaurarse. El widget de inicio muestra únicamente la lista y permite marcar sin abrir la app. iOS puede retrasar el refresco del widget al vencer la hora.
+Una lista local para iPhone (iOS 26 o posterior). Escribe un pendiente y toca su círculo para marcarlo o deshacer. Desliza hacia la izquierda y toca Borrar para eliminar un ítem; mantenlo presionado y elige Editar para cambiar su texto. Los ítems hechos permanecen visibles 60 minutos y después se ven en Archivo, donde pueden restaurarse. El widget de inicio muestra únicamente la lista (hasta 6 ítems en pequeño y mediano, y 10 en grande) y permite marcar sin abrir la app. iOS puede retrasar el refresco del widget al vencer la hora.
 
 El código está en Pendientes-iOS.zip. Descomprímelo y ejecuta `xcodegen generate` para abrir el proyecto en Xcode. GitHub Actions verifica el modelo y produce Pendientes.ipa sin firma.
 
