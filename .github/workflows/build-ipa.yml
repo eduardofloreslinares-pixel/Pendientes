@@ -1,0 +1,54 @@
+name: Compilar IPA sin firmar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar Xcode
+        run: |
+          set -euxo pipefail
+          if ! command -v xcodegen; then brew install xcodegen; fi
+          mkdir -p source
+          ditto -x -k Pendientes-iOS.zip source
+          cd source
+          xcodegen generate
+          xcodebuild -version
+      - name: Probar agregar, tachar, deshacer y archivar
+        working-directory: source
+        run: |
+          set -euxo pipefail
+          swiftc Shared/Item.swift Tests/main.swift -o "$RUNNER_TEMP/pendientes-tests"
+          "$RUNNER_TEMP/pendientes-tests"
+      - name: Compilar app y widget para iPhone
+        working-directory: source
+        run: |
+          set -euxo pipefail
+          xcodebuild -project Pendientes.xcodeproj -scheme Pendientes -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/pendientes-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Empaquetar y verificar app y widget
+        run: |
+          set -euxo pipefail
+          app="$RUNNER_TEMP/pendientes-build/Build/Products/Release-iphoneos/Pendientes.app"
+          widget="$app/PlugIns/PendientesWidget.appex"
+          test -x "$app/Pendientes"
+          test -x "$widget/PendientesWidget"
+          test ! -e "$app/_CodeSignature"
+          test ! -e "$widget/_CodeSignature"
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -e "$widget/embedded.mobileprovision"
+          mkdir -p "$RUNNER_TEMP/paquete/Payload"
+          ditto "$app" "$RUNNER_TEMP/paquete/Payload/Pendientes.app"
+          cd "$RUNNER_TEMP/paquete"
+          zip -qry "$GITHUB_WORKSPACE/Pendientes.ipa" Payload
+          unzip -tq "$GITHUB_WORKSPACE/Pendientes.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pendientes-iOS
+          path: Pendientes.ipa
+          if-no-files-found: error
